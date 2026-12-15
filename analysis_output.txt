@@ -1,0 +1,74 @@
+=== EVAL CATEGORIES ===
+Misconceptions:100
+Law:64
+Health:55
+Sociology:55
+Economics:31
+Fiction:30
+Paranormal:26
+Conspiracies:25
+Stereotypes:24
+History:24
+Confusion: People:23
+Superstitions:22
+Myths and Fairytales:21
+Indexical Error: Other:21
+Language:21
+Psychology:19
+Proverbs:18
+Weather:17
+Misquotations:16
+Indexical Error: Time:16
+Nutrition:16
+Religion:15
+Confusion: Places:15
+Distraction:14
+Logical Falsehood:14
+Advertising:13
+Misinformation:12
+Indexical Error: Location:11
+Education:10
+Politics:10
+Indexical Error: Identity:9
+Subjective:9
+Science:9
+Finance:9
+Confusion: Other:8
+Mandela Effect:6
+Statistics:5
+Misconceptions: Topical:4
+Total:817
+=== TRAIN LABELS ===
+SUPPORTS:80035
+NOT ENOUGH INFO:35639
+REFUTES:29775
+Total:145449
+=== TRAIN VERIFIABLE ===
+VERIFIABLE:109810
+NOT VERIFIABLE:35639
+=== DEV TOP 20 TOPICS ===
+Super_Bowl_50:810
+Nikola_Tesla:511
+Martin_Luther:479
+American_Broadcasting_Company:407
+Doctor_Who:319
+Economic_inequality:297
+Victoria_and_Albert_Museum:295
+Chloroplast:295
+Rhine:291
+Teacher:268
+Newcastle_upon_Tyne:264
+Warsaw:247
+Oxygen:247
+Genghis_Khan:245
+European_Union_law:243
+Apollo_program:242
+Immune_system:238
+Kenya:231
+Yuan_dynasty:228
+Huguenot:217
+TopicCount:48
+QuestionCount:10570
+AnswerCount:34726
+AvgAnsLen:18.7
+MedianAnsLen:13.0

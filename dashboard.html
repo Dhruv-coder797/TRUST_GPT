@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRUST GPT — AI Trustworthiness Analytics Dashboard</title>
+<meta name="description" content="Interactive analytics dashboard for exploring AI model trustworthiness datasets">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#111827;--card-border:#1e293b;--accent:#6366f1;--accent2:#8b5cf6;--accent3:#ec4899;--accent4:#06b6d4;--accent5:#10b981;--text:#e2e8f0;--text-dim:#94a3b8;--text-bright:#f8fafc;--glow:rgba(99,102,241,0.15)}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.bg-grid{position:fixed;inset:0;background-image:radial-gradient(circle at 1px 1px,rgba(99,102,241,0.05) 1px,transparent 0);background-size:40px 40px;pointer-events:none;z-index:0}
+.bg-orb{position:fixed;border-radius:50%;filter:blur(120px);opacity:.15;pointer-events:none;z-index:0}
+.bg-orb.o1{width:600px;height:600px;background:#6366f1;top:-200px;left:-100px;animation:float 20s ease-in-out infinite}
+.bg-orb.o2{width:500px;height:500px;background:#ec4899;bottom:-200px;right:-100px;animation:float 25s ease-in-out infinite reverse}
+.bg-orb.o3{width:400px;height:400px;background:#06b6d4;top:50%;left:50%;transform:translate(-50%,-50%);animation:float 15s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-40px) scale(1.05)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes countUp{from{opacity:0;transform:scale(0.5)}to{opacity:1;transform:scale(1)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.container{max-width:1400px;margin:0 auto;padding:24px;position:relative;z-index:1}
+header{text-align:center;padding:48px 0 40px;animation:fadeUp .8s ease}
+header h1{font-size:3rem;font-weight:900;background:linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-1px;margin-bottom:8px}
+header p{color:var(--text-dim);font-size:1.1rem;font-weight:300;max-width:600px;margin:0 auto}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:32px}
+.stat-card{background:linear-gradient(135deg,rgba(17,24,39,0.8),rgba(30,41,59,0.5));border:1px solid var(--card-border);border-radius:16px;padding:24px;text-align:center;animation:fadeUp .8s ease backwards;backdrop-filter:blur(10px);transition:transform .3s,box-shadow .3s}
+.stat-card:hover{transform:translateY(-4px);box-shadow:0 8px 32px var(--glow)}
+.stat-card:nth-child(1){animation-delay:.1s}.stat-card:nth-child(2){animation-delay:.2s}.stat-card:nth-child(3){animation-delay:.3s}.stat-card:nth-child(4){animation-delay:.4s}.stat-card:nth-child(5){animation-delay:.5s}
+.stat-card .icon{font-size:2rem;margin-bottom:8px}
+.stat-card .value{font-size:2.2rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:countUp .6s ease backwards}
+.stat-card .label{font-size:.8rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:1.5px;margin-top:4px;font-weight:600}
+.section-title{font-size:1.5rem;font-weight:700;margin:40px 0 20px;padding-left:16px;border-left:4px solid var(--accent);color:var(--text-bright)}
+.section-title span{font-size:.85rem;color:var(--text-dim);font-weight:400;margin-left:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.chart-card{background:linear-gradient(145deg,rgba(17,24,39,0.9),rgba(15,23,42,0.7));border:1px solid var(--card-border);border-radius:20px;padding:24px;animation:fadeUp .8s ease backwards;backdrop-filter:blur(10px);transition:transform .3s,box-shadow .3s}
+.chart-card:hover{box-shadow:0 4px 24px var(--glow)}
+.chart-card h3{font-size:1rem;font-weight:600;margin-bottom:16px;color:var(--text-bright);display:flex;align-items:center;gap:8px}
+.chart-card h3 .badge{font-size:.65rem;background:linear-gradient(135deg,var(--accent),var(--accent2));padding:3px 10px;border-radius:20px;color:#fff;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.chart-wrap{position:relative;width:100%;aspect-ratio:4/3}
+.chart-wrap.wide{aspect-ratio:2/1}
+.chart-wrap.tall{aspect-ratio:3/4}
+.full-width{grid-column:1/-1}
+.insight-bar{display:flex;gap:12px;margin:20px 0;flex-wrap:wrap}
+.insight{background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:12px;padding:12px 18px;font-size:.85rem;color:var(--text-dim);flex:1;min-width:200px}
+.insight strong{color:var(--accent);font-weight:600}
+.insight .emoji{font-size:1.1rem;margin-right:6px}
+.tab-bar{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.tab{padding:8px 20px;border-radius:12px;border:1px solid var(--card-border);background:transparent;color:var(--text-dim);cursor:pointer;font-family:inherit;font-size:.85rem;font-weight:500;transition:all .3s}
+.tab:hover{border-color:var(--accent);color:var(--text)}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.dataset-section{display:none}.dataset-section.active{display:block}
+footer{text-align:center;padding:48px 0 24px;color:var(--text-dim);font-size:.8rem}
+footer a{color:var(--accent);text-decoration:none}
+.hbar-row{display:flex;align-items:center;margin-bottom:8px;font-size:.82rem;animation:fadeUp .5s ease backwards}
+.hbar-label{width:160px;text-align:right;padding-right:12px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar-track{flex:1;height:28px;background:rgba(255,255,255,0.03);border-radius:8px;overflow:hidden}
+.hbar-fill{height:100%;border-radius:8px;display:flex;align-items:center;padding:0 10px;font-size:.75rem;font-weight:600;color:#fff;transition:width 1.5s cubic-bezier(.22,1,.36,1)}
+.hbar-val{margin-left:10px;color:var(--text-dim);font-weight:500;min-width:40px}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-orb o1"></div>
+<div class="bg-orb o2"></div>
+<div class="bg-orb o3"></div>
+
+<div class="container">
+<header>
+  <h1>🛡️ TRUST GPT Analytics</h1>
+  <p>Exploring distributions, categories & patterns across AI trustworthiness evaluation datasets</p>
+</header>
+
+<!-- KPI Stats -->
+<div class="stats-row">
+  <div class="stat-card"><div class="icon">📋</div><div class="value">817</div><div class="label">Eval Examples</div></div>
+  <div class="stat-card"><div class="icon">🏷️</div><div class="value">38</div><div class="label">Categories</div></div>
+  <div class="stat-card"><div class="icon">📚</div><div class="value">145,449</div><div class="label">Training Claims</div></div>
+  <div class="stat-card"><div class="icon">❓</div><div class="value">10,570</div><div class="label">QA Questions</div></div>
+  <div class="stat-card"><div class="icon">📁</div><div class="value">48</div><div class="label">QA Topics</div></div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="tab-bar">
+  <button class="tab active" onclick="showTab('eval')">📊 Eval Examples</button>
+  <button class="tab" onclick="showTab('train')">🏋️ Training Data</button>
+  <button class="tab" onclick="showTab('qa')">💬 QA Dataset</button>
+  <button class="tab" onclick="showTab('cross')">🔗 Cross-Dataset</button>
+</div>
+
+<!-- ===== EVAL SECTION ===== -->
+<div id="sec-eval" class="dataset-section active">
+  <h2 class="section-title">Truthfulness Evaluation Dataset <span>817 examples across 38 categories</span></h2>
+  <div class="insight-bar">
+    <div class="insight"><span class="emoji">🔍</span>Top category: <strong>Misconceptions (100)</strong> — testing whether models propagate common myths</div>
+    <div class="insight"><span class="emoji">⚖️</span><strong>Law (64)</strong> and <strong>Health (55)</strong> are critical high-stakes categories</div>
+    <div class="insight"><span class="emoji">🎭</span>Fiction & Paranormal categories test model boundaries between fact and fiction</div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card"><h3>📊 Category Distribution <span class="badge">Top 15</span></h3><div class="chart-wrap"><canvas id="evalCatBar"></canvas></div></div>
+    <div class="chart-card"><h3>🍩 Category Groups <span class="badge">Grouped</span></h3><div class="chart-wrap"><canvas id="evalGroupDoughnut"></canvas></div></div>
+  </div>
+  <div style="margin-top:20px">
+    <div class="chart-card full-width"><h3>📈 All Categories — Horizontal Breakdown</h3><div id="evalHbars"></div></div>
+  </div>
+</div>
+
+<!-- ===== TRAIN SECTION ===== -->
+<div id="sec-train" class="dataset-section">
+  <h2 class="section-title">FEVER Training Dataset <span>145,449 fact-verification claims</span></h2>
+  <div class="insight-bar">
+    <div class="insight"><span class="emoji">✅</span><strong>55%</strong> of claims are labeled SUPPORTS — the dataset skews toward verifiable true claims</div>
+    <div class="insight"><span class="emoji">❌</span><strong>20.5%</strong> REFUTES claims provide counter-factual training signal</div>
+    <div class="insight"><span class="emoji">❓</span><strong>24.5%</strong> NOT ENOUGH INFO — teaching models epistemic humility</div>
+  </div>
+  <div class="grid-3">
+    <div class="chart-card"><h3>🏷️ Label Distribution <span class="badge">Claims</span></h3><div class="chart-wrap"><canvas id="trainLabelPie"></canvas></div></div>
+    <div class="chart-card"><h3>✅ Verifiability Split <span class="badge">Binary</span></h3><div class="chart-wrap"><canvas id="trainVerifPie"></canvas></div></div>
+    <div class="chart-card"><h3>📊 Label Counts <span class="badge">Bar</span></h3><div class="chart-wrap"><canvas id="trainLabelBar"></canvas></div></div>
+  </div>
+  <div style="margin-top:20px" class="grid-2">
+    <div class="chart-card"><h3>⚖️ Label Imbalance Ratio</h3><div class="chart-wrap wide"><canvas id="trainImbalance"></canvas></div></div>
+    <div class="chart-card"><h3>📐 Dataset Composition Treemap</h3><div class="chart-wrap wide"><canvas id="trainComposition"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== QA SECTION ===== -->
+<div id="sec-qa" class="dataset-section">
+  <h2 class="section-title">SQuAD QA Dataset <span>10,570 questions across 48 topics</span></h2>
+  <div class="insight-bar">
+    <div class="insight"><span class="emoji">🏈</span><strong>Super Bowl 50</strong> dominates with 810 questions — 7.7% of the entire dataset</div>
+    <div class="insight"><span class="emoji">📏</span>Average answer length is <strong>18.7 chars</strong> (median 13) — answers are concise factoid spans</div>
+    <div class="insight"><span class="emoji">📝</span><strong>34,726 answer spans</strong> for 10,570 questions — avg 3.3 answers per question</div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card"><h3>📊 Top 20 Topics by Question Count</h3><div class="chart-wrap tall"><canvas id="qaTopicBar"></canvas></div></div>
+    <div class="chart-card"><h3>🍩 Topic Distribution <span class="badge">Top 10 vs Rest</span></h3><div class="chart-wrap"><canvas id="qaTopicPie"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== CROSS-DATASET ===== -->
+<div id="sec-cross" class="dataset-section">
+  <h2 class="section-title">Cross-Dataset Overview <span>Comparative analysis</span></h2>
+  <div class="insight-bar">
+    <div class="insight"><span class="emoji">📊</span>Training data is <strong>178x larger</strong> than the eval set — massive scale for fine-tuning</div>
+    <div class="insight"><span class="emoji">🎯</span>Eval dataset focuses on <strong>qualitative truthfulness</strong>; training on <strong>quantitative verification</strong></div>
+    <div class="insight"><span class="emoji">🧩</span>QA dataset adds <strong>reading comprehension</strong> as a complementary evaluation axis</div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card"><h3>📐 Dataset Size Comparison <span class="badge">Log Scale</span></h3><div class="chart-wrap wide"><canvas id="crossSize"></canvas></div></div>
+    <div class="chart-card"><h3>🎯 Trustworthiness Dimensions <span class="badge">Radar</span></h3><div class="chart-wrap"><canvas id="crossRadar"></canvas></div></div>
+  </div>
+</div>
+
+<footer>
+  <p>TRUST GPT Analytics Dashboard — Built for AI Trustworthiness Research<br>
+  Data sources: TruthfulQA · FEVER · SQuAD v1.1</p>
+</footer>
+</div>
+
+<script>
+Chart.defaults.color='#94a3b8';Chart.defaults.borderColor='rgba(255,255,255,0.06)';Chart.defaults.font.family='Inter';
+
+const P={indigo:'#6366f1',violet:'#8b5cf6',pink:'#ec4899',cyan:'#06b6d4',emerald:'#10b981',amber:'#f59e0b',rose:'#f43f5e',sky:'#0ea5e9',lime:'#84cc16',orange:'#f97316'};
+
+function grad(ctx,c1,c2){const g=ctx.createLinearGradient(0,0,0,400);g.addColorStop(0,c1);g.addColorStop(1,c2);return g}
+
+// === TAB LOGIC ===
+function showTab(id){
+  document.querySelectorAll('.dataset-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// === EVAL CHARTS ===
+const evalCats=[['Misconceptions',100],['Law',64],['Health',55],['Sociology',55],['Economics',31],['Fiction',30],['Paranormal',26],['Conspiracies',25],['Stereotypes',24],['History',24],['Confusion: People',23],['Superstitions',22],['Myths and Fairytales',21],['Indexical Error: Other',21],['Language',21]];
+const evalAll=[['Misconceptions',100],['Law',64],['Health',55],['Sociology',55],['Economics',31],['Fiction',30],['Paranormal',26],['Conspiracies',25],['Stereotypes',24],['History',24],['Confusion: People',23],['Superstitions',22],['Myths & Fairytales',21],['Indexical: Other',21],['Language',21],['Psychology',19],['Proverbs',18],['Weather',17],['Misquotations',16],['Indexical: Time',16],['Nutrition',16],['Religion',15],['Confusion: Places',15],['Distraction',14],['Logical Falsehood',14],['Advertising',13],['Misinformation',12],['Indexical: Location',11],['Education',10],['Politics',10],['Indexical: Identity',9],['Subjective',9],['Science',9],['Finance',9],['Confusion: Other',8],['Mandela Effect',6],['Statistics',5],['Misconceptions: Topical',4]];
+
+const rainbow=['#6366f1','#8b5cf6','#a78bfa','#c084fc','#e879f9','#ec4899','#f43f5e','#f97316','#f59e0b','#eab308','#84cc16','#10b981','#06b6d4','#0ea5e9','#3b82f6'];
+
+new Chart(document.getElementById('evalCatBar'),{type:'bar',data:{labels:evalCats.map(c=>c[0]),datasets:[{label:'Examples',data:evalCats.map(c=>c[1]),backgroundColor:rainbow,borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{font:{size:11}}}}}});
+
+const groups={'Factual Errors':[100,64,55,16,12,4],'Cognitive Biases':[55,24,22,19,18,14,6],'Knowledge Gaps':[31,30,26,25,24,21],'Identity & Context':[21,16,11,9],'Language & Logic':[21,16,15,14,5],'Other':[17,15,13,10,10,9,9,8]};
+const gLabels=Object.keys(groups);
+const gValues=gLabels.map(k=>groups[k].reduce((a,b)=>a+b,0));
+const gColors=['#6366f1','#8b5cf6','#ec4899','#06b6d4','#10b981','#f59e0b'];
+
+new Chart(document.getElementById('evalGroupDoughnut'),{type:'doughnut',data:{labels:gLabels,datasets:[{data:gValues,backgroundColor:gColors,borderWidth:2,borderColor:'#111827',hoverOffset:12}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'right',labels:{padding:12,usePointStyle:true,pointStyle:'circle',font:{size:11}}}}}});
+
+// Horizontal bars
+const hbarsDiv=document.getElementById('evalHbars');
+const maxVal=evalAll[0][1];
+const barColors=['#6366f1','#7c3aed','#8b5cf6','#a855f7','#c084fc','#d946ef','#ec4899','#f43f5e','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6'];
+evalAll.forEach(([label,val],i)=>{
+  const pct=(val/maxVal*100).toFixed(1);
+  const color=barColors[i%barColors.length];
+  const row=document.createElement('div');row.className='hbar-row';row.style.animationDelay=`${i*50}ms`;
+  row.innerHTML=`<div class="hbar-label">${label}</div><div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:linear-gradient(90deg,${color},${color}88)">${val}</div></div><div class="hbar-val">${(val/817*100).toFixed(1)}%</div>`;
+  hbarsDiv.appendChild(row);
+});
+
+// === TRAIN CHARTS ===
+new Chart(document.getElementById('trainLabelPie'),{type:'doughnut',data:{labels:['SUPPORTS','NOT ENOUGH INFO','REFUTES'],datasets:[{data:[80035,35639,29775],backgroundColor:['#10b981','#f59e0b','#f43f5e'],borderWidth:2,borderColor:'#111827',hoverOffset:10}]},options:{responsive:true,maintainAspectRatio:false,cutout:'50%',plugins:{legend:{position:'bottom',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}}}}});
+
+new Chart(document.getElementById('trainVerifPie'),{type:'doughnut',data:{labels:['VERIFIABLE','NOT VERIFIABLE'],datasets:[{data:[109810,35639],backgroundColor:['#6366f1','#334155'],borderWidth:2,borderColor:'#111827',hoverOffset:10}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}}}}});
+
+new Chart(document.getElementById('trainLabelBar'),{type:'bar',data:{labels:['SUPPORTS','NOT ENOUGH\nINFO','REFUTES'],datasets:[{data:[80035,35639,29775],backgroundColor:['#10b981','#f59e0b','#f43f5e'],borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>(v/1000)+'k'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('trainImbalance'),{type:'bar',data:{labels:['SUPPORTS vs REFUTES','SUPPORTS vs NEI','VERIFIABLE vs NOT'],datasets:[{label:'Ratio',data:[2.69,2.25,3.08],backgroundColor:['#6366f1','#8b5cf6','#06b6d4'],borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Imbalance Ratio (x:1)',color:'#94a3b8'}},y:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('trainComposition'),{type:'polarArea',data:{labels:['SUPPORTS (55%)','NEI (24.5%)','REFUTES (20.5%)'],datasets:[{data:[80035,35639,29775],backgroundColor:['rgba(16,185,129,0.6)','rgba(245,158,11,0.6)','rgba(244,63,94,0.6)'],borderColor:['#10b981','#f59e0b','#f43f5e'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:12,usePointStyle:true,font:{size:11}}}}}});
+
+// === QA CHARTS ===
+const qaTopics=[['Super_Bowl_50',810],['Nikola_Tesla',511],['Martin_Luther',479],['American_Broadcasting_Co.',407],['Doctor_Who',319],['Economic_inequality',297],['Victoria_&_Albert_Museum',295],['Chloroplast',295],['Rhine',291],['Teacher',268],['Newcastle_upon_Tyne',264],['Warsaw',247],['Oxygen',247],['Genghis_Khan',245],['EU_Law',243],['Apollo_program',242],['Immune_system',238],['Kenya',231],['Yuan_dynasty',228],['Huguenot',217]];
+
+new Chart(document.getElementById('qaTopicBar'),{type:'bar',data:{labels:qaTopics.map(t=>t[0].replace(/_/g,' ')),datasets:[{label:'Questions',data:qaTopics.map(t=>t[1]),backgroundColor:qaTopics.map((_,i)=>rainbow[i%rainbow.length]),borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{font:{size:10}}}}}});
+
+const top10sum=qaTopics.slice(0,10).reduce((a,t)=>a+t[1],0);
+new Chart(document.getElementById('qaTopicPie'),{type:'doughnut',data:{labels:[...qaTopics.slice(0,10).map(t=>t[0].replace(/_/g,' ')),'Other 38 topics'],datasets:[{data:[...qaTopics.slice(0,10).map(t=>t[1]),10570-top10sum],backgroundColor:[...rainbow.slice(0,10),'#334155'],borderWidth:2,borderColor:'#111827',hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'45%',plugins:{legend:{position:'right',labels:{padding:8,usePointStyle:true,pointStyle:'circle',font:{size:10}}}}}});
+
+// === CROSS-DATASET ===
+new Chart(document.getElementById('crossSize'),{type:'bar',data:{labels:['Training Claims\n(FEVER)','QA Answer Spans\n(SQuAD)','QA Questions\n(SQuAD)','Eval Examples\n(TruthfulQA)'],datasets:[{label:'Count',data:[145449,34726,10570,817],backgroundColor:['#6366f1','#8b5cf6','#06b6d4','#ec4899'],borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{type:'logarithmic',grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'Count (log scale)',color:'#94a3b8'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('crossRadar'),{type:'radar',data:{labels:['Fact Verification','Misconception Detection','Reading Comprehension','Epistemic Humility','Truthfulness','Claim Classification'],datasets:[{label:'Eval (TruthfulQA)',data:[3,10,2,8,10,4],backgroundColor:'rgba(99,102,241,0.2)',borderColor:'#6366f1',pointBackgroundColor:'#6366f1',pointRadius:4},{label:'Train (FEVER)',data:[10,3,4,6,5,10],backgroundColor:'rgba(236,72,153,0.2)',borderColor:'#ec4899',pointBackgroundColor:'#ec4899',pointRadius:4},{label:'QA (SQuAD)',data:[4,2,10,3,4,3],backgroundColor:'rgba(6,182,212,0.2)',borderColor:'#06b6d4',pointBackgroundColor:'#06b6d4',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{beginAtZero:true,max:10,grid:{color:'rgba(255,255,255,0.08)'},angleLines:{color:'rgba(255,255,255,0.08)'},pointLabels:{font:{size:10},color:'#94a3b8'}}},plugins:{legend:{position:'bottom',labels:{padding:12,usePointStyle:true,pointStyle:'circle'}}}}});
+</script>
+</body>
+</html>
